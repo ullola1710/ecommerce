@@ -3,6 +3,7 @@ package org.generation.ecommerce.service;
 import java.util.List;
 import java.util.Optional;
 
+import org.generation.ecommerce.dto.ChangePassword;
 import org.generation.ecommerce.model.Usuario;
 import org.generation.ecommerce.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -42,7 +43,7 @@ public class UsuarioService {
 	} // deleteUsuario
 	
 	public Usuario addUsuario(Usuario usuario) {
-		Optional <Usuario> u = repository.findByName(usuario.getName());
+		Optional <Usuario> u = repository.findByEmail(usuario.getEmail());
 		if(u.isEmpty()) {
 			repository.save(usuario);
 		} else {
@@ -51,4 +52,19 @@ public class UsuarioService {
 		return usuario;
 	} // addUsuario
 
-}
+
+	public Usuario updateUsuario(Long id, ChangePassword changePassword) {
+		Usuario user = null;
+		if(repository.existsById(id)) {
+			user = repository.findById(id).get();
+			if(user.getPassword().equals(changePassword.getPassword())) {
+				user.setPassword(changePassword.getNpassword());
+				return repository.save(user);
+			} else {
+				user = null;
+			} // equals
+		} // if exists
+		return user;
+	} // updateUsuario
+
+} // class UsuarioService
