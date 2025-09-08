@@ -7,12 +7,16 @@ import org.generation.ecommerce.dto.ChangePassword;
 import org.generation.ecommerce.model.Usuario;
 import org.generation.ecommerce.repository.UsuarioRepository;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 
 @Service
 public class UsuarioService {
 
 	private final UsuarioRepository repository;
+	
+	@Autowired
+	private PasswordEncoder encoder;
 	
 	@Autowired
 	public UsuarioService(UsuarioRepository repository) {
@@ -45,7 +49,8 @@ public class UsuarioService {
 	public Usuario addUsuario(Usuario usuario) {
 		Optional <Usuario> u = repository.findByEmail(usuario.getEmail());
 		if(u.isEmpty()) {
-			repository.save(usuario);
+			usuario.setPassword(encoder.encode(usuario.getPassword()));
+			return repository.save(usuario);
 		} else {
 			usuario = null; 
 		} // if
@@ -57,8 +62,9 @@ public class UsuarioService {
 		Usuario user = null;
 		if(repository.existsById(id)) {
 			user = repository.findById(id).get();
-			if(user.getPassword().equals(changePassword.getPassword())) {
-				user.setPassword(changePassword.getNpassword());
+//			if(user.getPassword().equals(changePassword.getPassword())) {
+			if(encoder.matches(changePassword.getPassword(), user.getPassword())) {
+				user.setPassword(encoder.encode(changePassword.getNpassword()));
 				return repository.save(user);
 			} else {
 				user = null;
@@ -66,5 +72,17 @@ public class UsuarioService {
 		} // if exists
 		return user;
 	} // updateUsuario
+
+
+	public boolean validateUser(Usuario usuario) {
+		Optional<Usuario> user = repository.findByEmail(usuario.getEmail());
+		if(user.isPresent()) {
+			Usuario tmpUser = user.get();
+			if(encoder.matches(usuario.getPassword(), tmpUser.getPassword())) {
+				return true;
+			} // if matches
+		} // isPresent
+		return false;
+	} // vallidateuser
 
 } // class UsuarioService
